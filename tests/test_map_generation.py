@@ -150,6 +150,32 @@ def test_every_map_raises_a_plateau_and_a_high_plateau_with_ramps(seed: int) -> 
     assert ramp_levels == {Elevation.PLATEAU, Elevation.HIGH_PLATEAU}
 
 
+@pytest.mark.parametrize("seed", MANY_SEEDS)
+def test_resources_leave_a_way_up_to_every_ramp_and_raised_resource(seed: int) -> None:
+    game_map = GameMap(seed=seed)
+    world = spawn_world(game_map)
+    hut = world.storage_hut
+    blocked = frozenset(tile for resource in world.resources for tile in resource.occupied_tiles)
+    reached = reachable_from(game_map, (hut.col - 1, hut.row), blocked=blocked)
+
+    raised_resources = [
+        (resource.col, resource.row)
+        for resource in world.resources
+        if game_map.elevation[resource.row][resource.col] > Elevation.GROUND
+    ]
+    goals = [ramp.platform for ramp in game_map.ramps] + raised_resources
+    unreachable = [
+        goal
+        for goal in goals
+        if goal not in reached
+        and not any(
+            neighbour in reached and game_map.can_step(neighbour, goal)
+            for neighbour in neighbours_of(goal)
+        )
+    ]
+    assert unreachable == []
+
+
 def test_the_server_seed_raises_both_plateau_levels_with_ramps() -> None:
     game_map = GameMap(seed=MAP_SEED)
     levels = {height for row in game_map.elevation for height in row}
@@ -163,7 +189,8 @@ def test_the_server_seed_raises_both_plateau_levels_with_ramps() -> None:
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_spawning_on_a_generated_map_keeps_its_guarantees(seed: int) -> None:
-    world = spawn_world(GameMap(seed=seed))
+    game_map = GameMap(seed=seed)
+    world = spawn_world(game_map)
 
     archers = [npc for npc in world.npcs if isinstance(npc, Archer)]
     wild_archers = [creature for creature in world.fauna if isinstance(creature, WildArcher)]
@@ -176,6 +203,8 @@ def test_spawning_on_a_generated_map_keeps_its_guarantees(seed: int) -> None:
         for resource in world.resources
         if not isinstance(resource, Structure)
     )
+    ramp_tiles = {tile for ramp in game_map.ramps for tile in ramp.tiles}
+    assert not any((resource.col, resource.row) in ramp_tiles for resource in world.resources)
 
 
 @pytest.mark.parametrize(

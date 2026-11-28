@@ -22,6 +22,7 @@ from game.settings import (
     WHEAT_YIELD,
 )
 from game.world.map import GameMap
+from game.world.terrain import Ramp, RampSide
 from tests.conftest import MapBuilder
 
 OPEN_FIELD = ["......"] * 4
@@ -32,6 +33,11 @@ ISLAND_TILE = ["~~~", "~.~", "~~~"]
 WALLED_HUT_FIELD = ["........", "...~~~~.", "...~..~.", "...~..~.", "...~~~~."]
 # Water splits the map: the hut is on the far side of the pawn and its tree.
 SPLIT_FIELD = ["..~.....", "..~.....", "..~.....", "..~....."]
+
+# A plateau on columns 4-5, rows 1-2, its west ramp climbing from (3, 3) to (4, 2).
+HILL_FIELD = ["......"] * 5
+HILL_ELEVATION = ["000000", "000011", "000011", "000000", "000000"]
+HILL_RAMP = Ramp(bottom=(3, 3), side=RampSide.WEST)
 
 MAX_FRAMES = 5000
 
@@ -432,6 +438,107 @@ def test_plant_wheat_sows_a_field_on_the_nearest_free_tile(
     assert (field.col, field.row) == expected_tile
     assert run_until(npc, lambda: npc.state == State.IDLE)
     assert npc.tile_pos == expected_tile
+
+
+# A 3x3 plateau on columns 3-5, rows 1-3, its west ramp climbing from (2, 4) to (3, 3).
+BIG_HILL_FIELD = ["........"] * 6
+BIG_HILL_ELEVATION = ["00000000", "00011100", "00011100", "00011100", "00000000", "00000000"]
+BIG_HILL_RAMP = Ramp(bottom=(2, 4), side=RampSide.WEST)
+SMALL_HILL = (HILL_FIELD, HILL_ELEVATION, HILL_RAMP)
+BIG_HILL = (BIG_HILL_FIELD, BIG_HILL_ELEVATION, BIG_HILL_RAMP)
+
+
+@pytest.mark.parametrize(
+    ("hill", "action_type", "target", "expected_tile"),
+    [
+        (SMALL_HILL, ActionType.PLANT_WHEAT, (3, 2), (1, 2)),
+        (SMALL_HILL, ActionType.PLANT_WHEAT, (2, 3), (1, 3)),
+        (SMALL_HILL, ActionType.BUILD, (2, 1), (0, 1)),
+        (BIG_HILL, ActionType.BUILD, (5, 0), (6, 0)),
+    ],
+    ids=[
+        "wheat-off-the-ramp",
+        "wheat-off-a-ramp-entry",
+        "house-off-the-ramp",
+        "house-on-one-level",
+    ],
+)
+def test_a_new_field_or_house_keeps_away_from_ramps_and_on_one_level(
+    build_map: MapBuilder,
+    hill: tuple[list[str], list[str], Ramp],
+    action_type: ActionType,
+    target: tuple[int, int],
+    expected_tile: tuple[int, int],
+) -> None:
+    tiles, elevation, ramp = hill
+    game_map = build_map(tiles, elevation=elevation, ramps=[ramp])
+    storage = ResourceStorage()
+    storage.add("wood", BUILD_COST_WOOD)
+    storage.add("stone", BUILD_COST_STONE)
+    resources: list[Resource] = []
+    npc = make_pawn(game_map, (0, 4), resources=resources, storage=storage)
+
+    npc.enqueue(Action(action_type, target=target))
+
+    [placed] = resources
+    assert (placed.col, placed.row) == expected_tile
+
+
+def test_a_pawn_builds_a_house_on_a_plateau_from_the_plateau(build_map: MapBuilder) -> None:
+    game_map = build_map(BIG_HILL_FIELD, elevation=BIG_HILL_ELEVATION, ramps=[BIG_HILL_RAMP])
+    storage = ResourceStorage()
+    storage.add("wood", BUILD_COST_WOOD)
+    storage.add("stone", BUILD_COST_STONE)
+    resources: list[Resource] = []
+    npc = make_pawn(game_map, (7, 2), resources=resources, storage=storage)
+
+    npc.enqueue(Action(ActionType.BUILD, target=(4, 1)))
+
+    [house] = resources
+    assert (house.col, house.row) == (4, 1)
+    assert run_until(npc, lambda: npc.state == State.PERFORMING)
+    assert game_map.terrain.elevation_at(*npc.tile_pos) == 1
+
+
+# The site sides (4, 0) and (4, 1) of a house at (2, 0) form a pocket closed by water.
+POCKET_FIELD = [".....~..", ".....~..", "....~...", "........"]
+
+
+def test_a_pawn_builds_from_the_nearest_site_side_it_can_reach(build_map: MapBuilder) -> None:
+    storage = ResourceStorage()
+    storage.add("wood", BUILD_COST_WOOD)
+    storage.add("stone", BUILD_COST_STONE)
+    resources: list[Resource] = []
+    npc = make_pawn(build_map(POCKET_FIELD), (7, 1), resources=resources, storage=storage)
+
+    npc.enqueue(Action(ActionType.BUILD, target=(2, 0)))
+
+    [house] = resources
+    assert (house.col, house.row) == (2, 0)
+    assert run_until(npc, lambda: isinstance(house, Structure) and house.built)
+
+
+@pytest.mark.parametrize(
+    "existing_site",
+    [None, Structure(5, 1, build_progress=50, building_type="house1")],
+    ids=["new-house", "started-house"],
+)
+def test_a_build_with_no_reachable_site_side_spends_nothing_and_ends(
+    build_map: MapBuilder, existing_site: Structure | None
+) -> None:
+    storage = ResourceStorage()
+    storage.add("wood", BUILD_COST_WOOD)
+    storage.add("stone", BUILD_COST_STONE)
+    resources: list[Resource] = [existing_site] if existing_site else []
+    npc = make_pawn(build_map(SPLIT_FIELD), (0, 0), resources=resources, storage=storage)
+
+    npc.enqueue(Action(ActionType.BUILD, target=existing_site or (5, 1)))
+
+    assert resources == ([existing_site] if existing_site else [])
+    assert (storage.wood, storage.stone) == (BUILD_COST_WOOD, BUILD_COST_STONE)
+    assert npc.visible_speech_text
+    npc.update()
+    assert npc.state == State.IDLE
 
 
 def test_collect_wheat_harvests_the_nearest_ripe_field(build_map: MapBuilder) -> None:

@@ -46,10 +46,22 @@ platform's bottom corner.
 - **Reachability.** The margins leave a walkable ring around every area and its ramp
   links the ring to the area, so a hill cuts no land off and every walkable tile stays
   reachable from the storage hut. The ford pass of ADR 0003 runs before the hills,
-  while every tile is still at elevation 0.
+  while every tile is still at elevation 0. Trees and rocks could still close a ring
+  one tile wide, so spawning checks the walk as a pawn plans it, through no resource
+  but its goal. While a ramp platform or a raised tree or rock cannot be reached from
+  the hut, the trees and rocks on the shortest way to it are removed
+  (`_clear_ways_up` in `game/spawning.py`).
 - **One step rule.** `find_path`, the fauna (which now walk with `find_path` too, see
   #118), the shore search and the reachability pass of the generator all step with
   `can_step`. A shore tile is at the elevation of its water.
+- **What stands on a hill.** Trees, rocks, sheep, fields and houses may stand on a
+  plateau. No resource spawns, and no field or house is placed, on the bottom, top or
+  platform tile of a ramp or on a tile next to them, where a walk enters or leaves the
+  ramp (`Terrain.is_near_ramp`). A house footprint lies on one elevation, and a pawn
+  builds it from the nearest tile one step from the footprint, so at its level, that it
+  can walk to. When it can reach none, it says so and spends no wood or stone. A sheep never
+  spawns on a cliff face. Fields and houses the player orders later can still close a
+  way, as they already can on the ground.
 ## Considered options
 
 - Hill shapes grown from the highland region: closer to the biome borders, but every

@@ -47,6 +47,15 @@ class Terrain:
             and not self.is_cliff(col, row)
         )
 
+    def is_near_ramp(self, col: int, row: int) -> bool:
+        """True on the bottom, the top and the platform tile of a ramp, and on the tiles
+        next to them, where a walk enters or leaves the ramp."""
+        return any(
+            abs(col - ramp_col) + abs(row - ramp_row) <= 1
+            for ramp in self.ramps
+            for ramp_col, ramp_row in ramp.tiles
+        )
+
     def can_step(self, origin: Tile, destination: Tile) -> bool:
         """Whether a unit on *origin* can step onto the adjacent *destination*.
 

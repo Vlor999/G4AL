@@ -21,7 +21,9 @@ def _find_sheep_tile(game_map: GameMap, occupied: set[tuple[int, int]]) -> tuple
         (col, row)
         for row in range(1, game_map.rows - 1)
         for col in range(1, game_map.cols - 1)
-        if game_map.tiles[row][col] == TileType.GRASS and (col, row) not in occupied
+        if game_map.tiles[row][col] == TileType.GRASS
+        and game_map.is_walkable(col, row)
+        and (col, row) not in occupied
     ]
     pasture = [(col, row) for col, row in grass if game_map.biomes[row][col] in SHEEP_BIOMES]
     candidates = pasture or grass

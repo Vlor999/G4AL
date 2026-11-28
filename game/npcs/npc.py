@@ -109,6 +109,7 @@ class NPC(NPCBase):
         if isinstance(action.target, Structure):
             site_side_tile = self._adjacent_to_structure(action.target)
             if site_side_tile is None:
+                self.say("Can't reach the building site!", MEDIUM_SPEECH_DURATION_FRAMES)
                 self.state = State.DONE
                 return
             self._plan_move_to(*site_side_tile)
@@ -131,16 +132,17 @@ class NPC(NPCBase):
             self.say("Not enough resources to build!", MEDIUM_SPEECH_DURATION_FRAMES)
             self.state = State.DONE
             return
-        self._storage.spend("wood", BUILD_COST_WOOD)
-        self._storage.spend("stone", BUILD_COST_STONE)
         structure = Structure(col, row, building_type=building_type)
-        self._resources.append(structure)
-        action.target = structure
         site_side_tile = self._adjacent_to_structure(structure)
         if site_side_tile is None:
-            self._plan_move_to(col, row)
-        else:
-            self._plan_move_to(*site_side_tile)
+            self.say("Can't reach the building site!", MEDIUM_SPEECH_DURATION_FRAMES)
+            self.state = State.DONE
+            return
+        self._storage.spend("wood", BUILD_COST_WOOD)
+        self._storage.spend("stone", BUILD_COST_STONE)
+        self._resources.append(structure)
+        action.target = structure
+        self._plan_move_to(*site_side_tile)
 
     def _start_eat(self) -> None:
         if self._storage.get("wheat") < EAT_WHEAT_COST:
@@ -266,19 +268,28 @@ class NPC(NPCBase):
         )
 
     def _is_free_tile(self, tile: tuple[int, int]) -> bool:
-        return self._map.is_walkable(*tile) and self._entity_at_tile(tile) is None
+        """Walkable, away from a ramp, and with no resource on it."""
+        return (
+            self._map.is_walkable(*tile)
+            and not self._map.terrain.is_near_ramp(*tile)
+            and self._entity_at_tile(tile) is None
+        )
 
     def _find_free_area(
         self, origin: tuple[int, int], dimensions: ObjectDimensions
     ) -> tuple[int, int] | None:
-        """Nearest top-left tile, from *origin*, of a footprint whose tiles are all free."""
+        """Nearest top-left tile, from *origin*, of a footprint whose tiles are all free
+        and at one elevation."""
 
         def is_footprint_free(corner: tuple[int, int]) -> bool:
-            return all(
-                self._is_free_tile((corner[0] + dc, corner[1] + dr))
+            footprint = [
+                (corner[0] + dc, corner[1] + dr)
                 for dc in range(dimensions.footprint_width)
                 for dr in range(dimensions.footprint_depth)
-            )
+            ]
+            if not all(self._is_free_tile(tile) for tile in footprint):
+                return False
+            return len({self._map.terrain.elevation_at(*tile) for tile in footprint}) == 1
 
         return find_nearest_tile(
             origin, max_radius=NPC_BUILD_SEARCH_RADIUS, is_suitable=is_footprint_free

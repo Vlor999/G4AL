@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 
 from game.combat.arrows import Arrow
@@ -26,6 +27,8 @@ from game.settings import (
 from game.world.clock import WorldClock
 from game.world.dimensions import OBJECT_DIMENSIONS, ObjectKind
 from game.world.map import GameMap
+from game.world.pathfinding import ORTHOGONAL_STEPS, Tile, find_path
+from game.world.terrain import Elevation
 
 
 @dataclass
@@ -57,6 +60,7 @@ def spawn_world(game_map: GameMap) -> SpawnedWorld:
     storage_hut.built = True
     resources = spawn_resources(game_map, reserved=set(storage_hut.occupied_tiles))
     resources.append(storage_hut)
+    _clear_ways_up(game_map, resources, hut=storage_hut)
     world = SpawnedWorld(ResourceStorage(), resources, storage_hut)
 
     entity_tiles = _occupied_entity_tiles(resources)
@@ -66,6 +70,83 @@ def spawn_world(game_map: GameMap) -> SpawnedWorld:
     _spawn_wild_archers_in_corner(world, game_map)
     _link_combatants(world)
     return world
+
+
+def _clear_ways_up(game_map: GameMap, resources: list[Resource], *, hut: Structure) -> None:
+    """Drop the trees and rocks that close the walk from *hut* to a ramp platform or to
+    a raised resource: those standing on the shortest way to it, crossing resources.
+    *resources* is changed in place."""
+    while True:
+        blocked = _occupied_entity_tiles(resources)
+        reached = _reachable_tiles(game_map, _tiles_beside(hut), blocked=blocked)
+        cut_off = next(
+            (
+                goal
+                for goal in _raised_goals(game_map, resources)
+                if not _can_reach(game_map, goal, reached=reached)
+            ),
+            None,
+        )
+        if cut_off is None:
+            return
+        way = set(find_path(game_map, _tiles_beside(hut)[0], goal=cut_off)[:-1])
+        kept = [
+            resource
+            for resource in resources
+            if resource is hut or not way.intersection(resource.occupied_tiles)
+        ]
+        if len(kept) == len(resources):
+            return
+        resources[:] = kept
+
+
+def _tiles_beside(structure: Structure) -> list[Tile]:
+    footprint = set(structure.occupied_tiles)
+    return sorted(
+        {
+            (col + step_col, row + step_row)
+            for col, row in footprint
+            for step_col, step_row in ORTHOGONAL_STEPS
+        }
+        - footprint
+    )
+
+
+def _raised_goals(game_map: GameMap, resources: list[Resource]) -> list[Tile]:
+    """Every ramp platform, and every resource above the ground."""
+    raised = [
+        (resource.col, resource.row)
+        for resource in resources
+        if game_map.terrain.elevation_at(resource.col, resource.row) > Elevation.GROUND
+    ]
+    return [ramp.platform for ramp in game_map.ramps] + raised
+
+
+def _reachable_tiles(game_map: GameMap, starts: list[Tile], *, blocked: set[Tile]) -> set[Tile]:
+    reached = {tile for tile in starts if game_map.is_walkable(*tile) and tile not in blocked}
+    queue = deque(reached)
+    while queue:
+        tile = queue.popleft()
+        for step_col, step_row in ORTHOGONAL_STEPS:
+            neighbour = (tile[0] + step_col, tile[1] + step_row)
+            if neighbour in reached or neighbour in blocked:
+                continue
+            if game_map.can_step(tile, neighbour):
+                reached.add(neighbour)
+                queue.append(neighbour)
+    return reached
+
+
+def _can_reach(game_map: GameMap, goal: Tile, *, reached: set[Tile]) -> bool:
+    """True when *goal* is reached, or one step from a reached tile, as a pawn walks
+    onto the tree or rock it was sent to."""
+    if goal in reached:
+        return True
+    return any(
+        (goal[0] - step_col, goal[1] - step_row) in reached
+        and game_map.can_step((goal[0] - step_col, goal[1] - step_row), goal)
+        for step_col, step_row in ORTHOGONAL_STEPS
+    )
 
 
 def _storage_hut_origin(game_map: GameMap) -> tuple[int, int]:

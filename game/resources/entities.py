@@ -158,16 +158,27 @@ def spawn_resources(
     game_map: GameMap, *, reserved: Collection[tuple[int, int]] = ()
 ) -> list[Resource]:
     """Trees and rocks on the free walkable tiles inside the map border, each tile rolled
-    against the densities of its biome with ``game_map.rng``. ``reserved`` tiles stay free."""
+    against the densities of its biome with ``game_map.rng``. ``reserved`` tiles, the
+    tiles of a ramp and the tiles next to them stay free."""
     resources: list[Resource] = []
     for row in range(1, game_map.rows - 1):
         for col in range(1, game_map.cols - 1):
-            if not game_map.is_walkable(col, row) or (col, row) in reserved:
+            if not _is_free_for_resource(game_map, (col, row), reserved=reserved):
                 continue
             resource = _roll_resource(game_map, (col, row))
             if resource is not None:
                 resources.append(resource)
     return resources
+
+
+def _is_free_for_resource(
+    game_map: GameMap, tile: tuple[int, int], *, reserved: Collection[tuple[int, int]]
+) -> bool:
+    return (
+        game_map.is_walkable(*tile)
+        and tile not in reserved
+        and not game_map.terrain.is_near_ramp(*tile)
+    )
 
 
 def _roll_resource(game_map: GameMap, tile: tuple[int, int]) -> Resource | None:

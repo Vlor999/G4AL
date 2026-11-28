@@ -381,8 +381,9 @@ class NPCBase:
         }
 
     def _adjacent_to_structure(self, structure: Structure) -> tuple[int, int] | None:
-        """The walkable tile sharing an edge with the footprint of *structure* that is
-        closest to this NPC; None when no such tile exists."""
+        """The tile sharing an edge with the footprint of *structure*, one step from it
+        (``GameMap.can_step``, so at its elevation), that this NPC can walk to and that
+        is closest to it; None when no such tile exists."""
         occupied = set(structure.occupied_tiles)
         candidates: set[tuple[int, int]] = set()
         for footprint_col, footprint_row in occupied:
@@ -390,10 +391,19 @@ class NPCBase:
                 neighbor = (footprint_col + dc, footprint_row + dr)
                 if neighbor in occupied:
                     continue
-                if not self._map.is_walkable(*neighbor):
+                if not self._map.can_step((footprint_col, footprint_row), neighbor):
                     continue
                 candidates.add(neighbor)
-        if not candidates:
-            return None
         own_col, own_row = self.tile_pos
-        return min(candidates, key=lambda tile: abs(tile[0] - own_col) + abs(tile[1] - own_row))
+        blocked = self._find_tiles_covered_by_resources() | occupied
+        by_distance = sorted(
+            candidates, key=lambda tile: (abs(tile[0] - own_col) + abs(tile[1] - own_row), tile)
+        )
+        return next(
+            (
+                tile
+                for tile in by_distance
+                if find_path(self._map, self.tile_pos, goal=tile, blocked=blocked)
+            ),
+            None,
+        )

@@ -145,6 +145,7 @@ game/
 static/
   game.js           client entry point, Socket.IO, camera
   tileset.js        names and sheet geometry of the tilemap tiles
+  terrain_tiles.js  tileset piece of every map tile, level by level
   map_image.js      ground image, bushes and clouds
   renderer.js       canvas rendering
   sprites.js        sprite loading

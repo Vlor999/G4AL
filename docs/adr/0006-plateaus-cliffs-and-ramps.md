@@ -33,9 +33,10 @@ platform's bottom corner.
   it, and land never drops two levels.
 - **Edges.** The south edge of an area is a cliff: the tile below it, at the lower
   level, holds the face and is not walkable (`Terrain.is_cliff`: the tile to the north
-  is higher). The west, east and north edges have no face, and the step rule alone
-  keeps units from crossing them. No north, east or west edge touches water, because
-  lakes stay out of the margins.
+  is higher). The west, east and north edges have no face. The client draws them with
+  the edge shapes of the elevated ground over the lower ground, and the edge rule
+  alone keeps units from crossing them. No north, east or west edge touches water,
+  because lakes stay out of the margins.
 - **Ramps.** Each raised area gets one ramp, on the west or east side of its bottom
   row, drawn from the shared rng. `Ramp` holds the bottom tile and the side. Its top
   tile is one row up, both at the lower level, and the platform tile is the area's
@@ -62,7 +63,14 @@ platform's bottom corner.
   can walk to. When it can reach none, it says so and spends no wood or stone. A sheep never
   spawns on a cliff face. Fields and houses the player orders later can still close a
   way, as they already can on the ground.
-- **Contract.** The state sends `map.elevation` and `map.ramps` (`docs/api.md`).
+- **Drawing.** The state sends `map.elevation` and `map.ramps` (`docs/api.md`).
+  `static/terrain_tiles.js` picks the pieces in the draw order of `docs/tileset.md`:
+  flat ground on every land tile, then for each level its shadows, its elevated
+  ground, its cliff faces and its ramps. Each tile keeps the colour sheet of its biome
+  and terrain at every level; a face takes the sheet of the tile above it, a ramp the
+  sheet of its platform. A plateau's top is drawn in its own tiles, as the tileset
+  intends, so a unit stands in the cell of its tile with no vertical offset and the
+  state carries no unit elevation.
 
 ## Considered options
 
@@ -71,11 +79,16 @@ platform's bottom corner.
 - A ramp top at the platform level: the step rule would need no ramp case, but the
   tile below the top would be a cliff with an exception, and the client would have to
   take the top out of the elevated layer.
+- Shifting units up by their elevation: it fits a grid of ground footprints, but the
+  tileset draws a plateau's surface in its own cells, and a click would then miss the
+  tile it shows.
 
 ## Consequences
 
 Seed 42 shows two hills on the western highland, each with a level-1 and a level-2
 ramp (`tests/test_map_generation.py`). Hills draw from the rng after the fords, so
 spawning and fauna draw different numbers than before: the seeded wander legs in
-`tests/test_fauna.py` were updated. Line of sight (ADR 0002) still
+`tests/test_fauna.py` were updated. The flat ground is now autotiled too, with
+rounded borders at the water, and the light checkerboard over the grass is gone. Water
+foam, shown in the tileset guide, is not drawn yet. Line of sight (ADR 0002) still
 ignores elevation: archers keep their targeting.

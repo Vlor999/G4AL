@@ -42,7 +42,8 @@ and 5, as a top tile over a bottom tile.
 The client uses the sheets by terrain, not by elevation (`static/sprites.js`):
 `Tilemap_color2` for meadow and lake grass, `Tilemap_color3` for forest grass,
 `Tilemap_color1` for highland grass, `Tilemap_color4` for dirt and `Tilemap_color5`
-for sand. Today it draws only `FLAT_CENTER` (index 10) from each.
+for sand, at every elevation. `static/terrain_tiles.js` picks the piece of each map
+tile from its neighbours.
 
 ## Tiles
 
@@ -135,7 +136,9 @@ side and climbs east, and `RAMP_RIGHT_*` stands on the east side and climbs west
 
 ## Elevation facts for issue #129
 
-These facts come from the sources below and are not used by the game yet.
+These facts come from the sources below. The game applies them since issue #129
+([ADR 0006](adr/0006-plateaus-cliffs-and-ramps.md), `static/terrain_tiles.js`),
+except the water foam and the backdrop behind a ramp top, which it does not draw.
 
 - **Draw order.** From bottom to top: background colour, water foam, flat ground, then
   shadow and elevated ground once per elevation level. The official guide states no

@@ -8,11 +8,12 @@
     // Tile codes of the state's map.tiles, mirroring game/world/terrain.py TileType.
     const TILE_TYPE = { GRASS: 0, DIRT: 1, SAND: 2, WATER: 3 };
 
+    // Colours drawn when a tileset image is missing.
     const TILE_COLORS = {
-        [TILE_TYPE.GRASS]: { light: "#7cb342", dark: "#689f38" },
-        [TILE_TYPE.DIRT]: { light: "#a18864", dark: "#a18864" },
-        [TILE_TYPE.SAND]: { light: "#dcc88c", dark: "#dcc88c" },
-        [TILE_TYPE.WATER]: { light: "#42a5f5", dark: "#42a5f5" },
+        [TILE_TYPE.GRASS]: "#7cb342",
+        [TILE_TYPE.DIRT]: "#a18864",
+        [TILE_TYPE.SAND]: "#dcc88c",
+        [TILE_TYPE.WATER]: "#42a5f5",
     };
 
     // Ground and decorations per biome (docs/adr/0003-biome-map-generation.md).
@@ -21,6 +22,7 @@
     };
     const BUSH_ONE_TILE_IN_BY_BIOME = { meadow: 30, forest: 8 };
 
+    G.TILE_TYPE = TILE_TYPE;
     G.mapLayers = { canvas: null, decorations: [], waterRocks: [], clouds: [] };
 
     // ── Map builder ─────────────────────────────────────────────────────
@@ -38,62 +40,68 @@
         const decorations = [];
         const waterRocks = [];
 
-        const groundTile = G.locateTilesetTile(TILESET_TILE.FLAT_CENTER);
+        // The colour sheet of a map tile: its terrain, and its biome for grass.
+        const tilesetAt = (col, row) => {
+            const tileType = tiles[row][col];
+            if (tileType === TILE_TYPE.GRASS) return sprites[GRASS_TILESET_BY_BIOME[biomes[row][col]]] || sprites.ts_grass;
+            if (tileType === TILE_TYPE.DIRT) return sprites.ts_dirt;
+            if (tileType === TILE_TYPE.SAND) return sprites.ts_sand;
+            return null;
+        };
 
+        // Water under every tile: the rounded edges of the ground show it.
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-                const tt = tiles[r][c];
-                const biome = biomes[r][c];
                 const px = c * tileSize;
                 const py = r * tileSize;
-
-                let tileset = null;
-                if (tt === TILE_TYPE.GRASS) tileset = sprites[GRASS_TILESET_BY_BIOME[biome]] || sprites.ts_grass;
-                else if (tt === TILE_TYPE.DIRT) tileset = sprites.ts_dirt;
-                else if (tt === TILE_TYPE.SAND) tileset = sprites.ts_sand;
-                else if (tt === TILE_TYPE.WATER) {
-                    if (sprites.water_bg) {
-                        mctx.drawImage(sprites.water_bg, px, py, tileSize, tileSize);
-                    } else {
-                        mctx.fillStyle = "#42a5f5";
-                        mctx.fillRect(px, py, tileSize, tileSize);
-                    }
-                    if (posHash(c + 5, r + 7, 12) === 0) {
-                        waterRocks.push({
-                            variant: posHash(c, r, 4) + 1,
-                            x: px + tileSize / 2,
-                            y: py + tileSize / 2,
-                        });
-                    }
-                    continue;
-                }
-
-                if (tileset) {
-                    mctx.drawImage(
-                        tileset, groundTile.sourceX, groundTile.sourceY, TILESET_TILE_SIZE, TILESET_TILE_SIZE,
-                        px, py, tileSize, tileSize,
-                    );
-                    if ((r + c) % 2 === 0) {
-                        mctx.fillStyle = "rgba(0,0,0,0.04)";
-                        mctx.fillRect(px, py, tileSize, tileSize);
-                    }
+                if (sprites.water_bg) {
+                    mctx.drawImage(sprites.water_bg, px, py, tileSize, tileSize);
                 } else {
-                    const colors = TILE_COLORS[tt] || TILE_COLORS[TILE_TYPE.GRASS];
-                    const color = (r + c) % 2 === 0 ? colors.light : colors.dark;
-                    mctx.fillStyle = color;
+                    mctx.fillStyle = TILE_COLORS[TILE_TYPE.WATER];
                     mctx.fillRect(px, py, tileSize, tileSize);
                 }
-
-                const bushOneTileIn = BUSH_ONE_TILE_IN_BY_BIOME[biome];
-                if (tt === TILE_TYPE.GRASS && bushOneTileIn && posHash(c + 1, r + 3, bushOneTileIn) === 0) {
-                    decorations.push({
-                        type: "bush",
+                if (tiles[r][c] === TILE_TYPE.WATER && posHash(c + 5, r + 7, 12) === 0) {
+                    waterRocks.push({
                         variant: posHash(c, r, 4) + 1,
-                        offset: posHash(c + r, r * c, 8),
                         x: px + tileSize / 2,
                         y: py + tileSize / 2,
                     });
                 }
+            }
+        }
+
+        for (const piece of G.layOutTerrain(G.mapCached)) {
+            const px = piece.col * tileSize;
+            const py = piece.row * tileSize;
+            if (piece.kind === "shadow") {
+                if (sprites.shadow) mctx.drawImage(sprites.shadow, px - tileSize, py - tileSize, 3 * tileSize, 3 * tileSize);
+                continue;
+            }
+            const tileset = tilesetAt(piece.sheetCol, piece.sheetRow);
+            if (tileset) {
+                const source = G.locateTilesetTile(piece.index);
+                mctx.drawImage(
+                    tileset, source.sourceX, source.sourceY, TILESET_TILE_SIZE, TILESET_TILE_SIZE,
+                    px, py, tileSize, tileSize,
+                );
+            } else {
+                mctx.fillStyle = TILE_COLORS[tiles[piece.sheetRow][piece.sheetCol]] || TILE_COLORS[TILE_TYPE.GRASS];
+                mctx.fillRect(px, py, tileSize, tileSize);
+            }
+        }
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const bushOneTileIn = BUSH_ONE_TILE_IN_BY_BIOME[biomes[r][c]];
+                if (tiles[r][c] !== TILE_TYPE.GRASS || !bushOneTileIn || G.hasCliffFace(G.mapCached, c, r)) continue;
+                if (posHash(c + 1, r + 3, bushOneTileIn) !== 0) continue;
+                decorations.push({
+                    type: "bush",
+                    variant: posHash(c, r, 4) + 1,
+                    offset: posHash(c + r, r * c, 8),
+                    x: c * tileSize + tileSize / 2,
+                    y: r * tileSize + tileSize / 2,
+                });
             }
         }
 

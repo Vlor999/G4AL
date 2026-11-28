@@ -57,6 +57,25 @@ when it was sent, even if the player switches before its answer arrives.
 [ADR 0003](adr/0003-biome-map-generation.md)). The client picks the grass tileset and
 the bushes from it.
 
+### Map elevation and ramps
+
+`map.elevation` is a `rows × cols` array of integers, indexed `[row][col]` like
+`map.tiles`: the elevation of each tile in tiles, `0` for the ground, `1` for a
+plateau, `2` for a high plateau (`Elevation` in `game/world/terrain.py`, generation in
+[ADR 0006](adr/0006-plateaus-cliffs-and-ramps.md)). A tile whose northern neighbour is
+higher holds that tile's cliff face and is not walkable.
+
+`map.ramps` lists the ramps between levels:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `side` | `"west"` or `"east"` | side of the platform the ramp stands on; a west ramp climbs east |
+| `bottom` | `[col, row]` | lower tile of the ramp, where a unit walks on |
+| `top` | `[col, row]` | upper tile of the ramp, one row north of `bottom`, at the same elevation |
+| `platform` | `[col, row]` | platform tile next to `top`, one level higher: the only tile `top` leads to besides `bottom` |
+
+Units carry no elevation: a unit stands in the cell of its tile whatever its level.
+
 ### Object dimensions
 
 Every entry of `resources`, `npcs` and `fauna` carries the size of its kind

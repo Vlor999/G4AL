@@ -16,6 +16,7 @@ from game.resources.storage import ResourceStorage
 from game.settings import TILE_SIZE
 from game.world.dimensions import OBJECT_DIMENSIONS, ObjectDimensions, ObjectKind
 from game.world.map import GameMap
+from game.world.terrain import Ramp
 from server.constants import ChatMessageKind
 from server.model_selection import SelectedModel
 
@@ -80,6 +81,17 @@ def _serialize_map(game_map: GameMap) -> dict[str, Any]:
             for row in range(game_map.rows)
         ],
         "biomes": [[biome.value for biome in row] for row in game_map.biomes],
+        "elevation": [[int(height) for height in row] for row in game_map.elevation],
+        "ramps": [_serialize_ramp(ramp) for ramp in game_map.ramps],
+    }
+
+
+def _serialize_ramp(ramp: Ramp) -> dict[str, Any]:
+    return {
+        "side": ramp.side.value,
+        "bottom": list(ramp.bottom),
+        "top": list(ramp.top),
+        "platform": list(ramp.platform),
     }
 
 

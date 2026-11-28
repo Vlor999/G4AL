@@ -1,4 +1,5 @@
-"""Procedural terrain of a new map: biome regions, lakes, dirt patches, fords.
+"""Procedural terrain of a new map: biome regions, lakes, dirt patches, fords, then
+the plateaus of ``game/world/plateaus.py``.
 
 Every random draw comes from the ``random.Random`` passed in, so one seed always gives
 the same terrain (``docs/adr/0003-biome-map-generation.md``).
@@ -8,7 +9,6 @@ from __future__ import annotations
 
 import random
 from collections import deque
-from dataclasses import dataclass
 
 from game.settings import (
     BIOME_BORDER_JITTER,
@@ -21,51 +21,30 @@ from game.settings import (
     LAKE_RADIUS_RANGE,
     LAKE_SHORE_WIDTH,
 )
-from game.world.terrain import WALKABLE_TILES, Biome, TileType
+from game.world.plateaus import raise_plateaus
+from game.world.terrain import Biome, Elevation, Tile, TileType
+from game.world.terrain_grid import Terrain
 
-Tile = tuple[int, int]
 NEIGHBOUR_STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
-@dataclass
-class Terrain:
-    """Ground of a map, indexed ``[row][col]``."""
-
-    tiles: list[list[TileType]]
-    biomes: list[list[Biome]]
-
-    @property
-    def cols(self) -> int:
-        return len(self.tiles[0])
-
-    @property
-    def rows(self) -> int:
-        return len(self.tiles)
-
-    def all_tiles(self) -> list[Tile]:
-        return [(col, row) for row in range(self.rows) for col in range(self.cols)]
-
-    def contains(self, col: int, row: int) -> bool:
-        return 0 <= col < self.cols and 0 <= row < self.rows
-
-    def is_walkable(self, col: int, row: int) -> bool:
-        return self.contains(col, row) and self.tiles[row][col] in WALKABLE_TILES
-
-
 def generate_terrain(rng: random.Random, *, cols: int, rows: int) -> Terrain:
-    """Biome regions around a meadow at the map centre, then lakes and dirt patches.
+    """Biome regions around a meadow at the map centre, then lakes, dirt patches and
+    plateaus.
 
     Every walkable tile is reachable from the centre: water that cuts a piece of land
-    off becomes a sand ford.
+    off becomes a sand ford, and each plateau keeps a walkable ring and a ramp.
     """
     home = (cols // 2, rows // 2)
     terrain = Terrain(
         tiles=[[TileType.GRASS] * cols for _ in range(rows)],
         biomes=_assign_biome_regions(rng, cols=cols, rows=rows, home=home),
+        elevation=[[Elevation.GROUND] * cols for _ in range(rows)],
     )
     _add_lakes(rng, terrain, home=home)
     _add_dirt_patches(rng, terrain)
     _open_fords(terrain, home=home)
+    raise_plateaus(rng, terrain, home=home)
     return terrain
 
 
@@ -179,7 +158,7 @@ def _reachable_from(terrain: Terrain, start: Tile) -> set[Tile]:
         col, row = queue.popleft()
         for step_col, step_row in NEIGHBOUR_STEPS:
             neighbour = (col + step_col, row + step_row)
-            if neighbour not in reached and terrain.is_walkable(*neighbour):
+            if neighbour not in reached and terrain.can_step((col, row), neighbour):
                 reached.add(neighbour)
                 queue.append(neighbour)
     return reached

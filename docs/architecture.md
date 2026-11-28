@@ -98,7 +98,7 @@ the order:
 | actors | `game/npcs/`, `game/fauna/` | pawns, archers, their actions; sheep, cat, wild archers, fauna spawning |
 | combat | `game/combat/` | arrows, target and firing tile searches |
 | resources | `game/resources/` | trees, rocks, structures, wheat fields, storage |
-| world | `game/world/` | map, terrain, map generation, pathfinding, shore search, dimensions, name pools, world clock |
+| world | `game/world/` | map, terrain and its walking rules, map generation and plateaus, pathfinding, shore search, dimensions, name pools, world clock |
 
 `game/settings.py` and `game/constants.py` sit outside the layers: every package
 reads them. Today

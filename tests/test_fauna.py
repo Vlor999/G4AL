@@ -34,7 +34,7 @@ def place(kind: type[Sheep] | type[WildArcher], game_map: GameMap) -> Fauna:
 
 @pytest.mark.parametrize(
     ("kind", "wander_radius", "seeded_legs"),
-    [(Sheep, 5, [4, 1, 5, 5]), (WildArcher, 8, [8, 6, 2, 6, 1, 7, 4, 1])],
+    [(Sheep, 5, [4, 5]), (WildArcher, 8, [3, 3, 0, 5, 8, 7, 8, 5, 8])],
     ids=["sheep", "wild-archer"],
 )
 def test_fauna_wanders_within_its_radius(

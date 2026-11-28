@@ -24,8 +24,9 @@ def find_shore_spot(game_map: GameMap, start: Tile, *, blocked: set[Tile]) -> Sh
     """The shore spot nearest to *start* by walking distance; None when no walkable tile
     next to water can be reached.
 
-    The walk follows ``find_path``'s rules: orthogonal steps on walkable tiles, never
+    The walk follows ``find_path``'s rules: the steps of ``GameMap.can_step``, never
     onto *blocked* ones (the tiles resources cover), so a path to the shore tile exists.
+    A shore tile stands at the elevation of its water, so a plateau edge is none.
     """
     visited = {start}
     queue = deque([start])
@@ -36,7 +37,7 @@ def find_shore_spot(game_map: GameMap, start: Tile, *, blocked: set[Tile]) -> Sh
             return ShoreSpot(shore_tile=tile, water_tile=water_tile)
         for dc, dr in ORTHOGONAL_STEPS:
             neighbor = (tile[0] + dc, tile[1] + dr)
-            if neighbor in visited or neighbor in blocked or not game_map.is_walkable(*neighbor):
+            if neighbor in visited or neighbor in blocked or not game_map.can_step(tile, neighbor):
                 continue
             visited.add(neighbor)
             queue.append(neighbor)
@@ -46,6 +47,8 @@ def find_shore_spot(game_map: GameMap, start: Tile, *, blocked: set[Tile]) -> Sh
 def _find_water_neighbor(game_map: GameMap, tile: Tile) -> Tile | None:
     for dc, dr in ORTHOGONAL_STEPS:
         neighbor = (tile[0] + dc, tile[1] + dr)
-        if game_map.is_water(*neighbor):
+        if game_map.is_water(*neighbor) and game_map.terrain.elevation_at(
+            *neighbor
+        ) == game_map.terrain.elevation_at(*tile):
             return neighbor
     return None

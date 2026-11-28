@@ -1,4 +1,4 @@
-"""Biome terrain of generated maps: replay from a seed, regions, reachability."""
+"""Biome terrain of generated maps: replay from a seed, regions, plateaus, reachability."""
 
 import random
 from collections import deque
@@ -18,9 +18,11 @@ from game.settings import (
 )
 from game.spawning import SpawnedWorld, spawn_world
 from game.world.map import GameMap
-from game.world.terrain import Biome, TileType
+from game.world.terrain import Biome, Elevation, TileType
+from server.constants import MAP_SEED
 
 SEEDS = range(8)
+MANY_SEEDS = range(100)
 
 
 def snapshot(world: SpawnedWorld) -> list[tuple[str, int, int]]:
@@ -30,13 +32,27 @@ def snapshot(world: SpawnedWorld) -> list[tuple[str, int, int]]:
     return things
 
 
-def reachable_from(game_map: GameMap, start: tuple[int, int]) -> set[tuple[int, int]]:
+def neighbours_of(tile: tuple[int, int]) -> list[tuple[int, int]]:
+    col, row = tile
+    return [(col + 1, row), (col - 1, row), (col, row + 1), (col, row - 1)]
+
+
+def reachable_from(
+    game_map: GameMap,
+    start: tuple[int, int],
+    *,
+    blocked: frozenset[tuple[int, int]] = frozenset(),
+) -> set[tuple[int, int]]:
     reached = {start}
     queue = deque([start])
     while queue:
-        col, row = queue.popleft()
-        for neighbour in ((col + 1, row), (col - 1, row), (col, row + 1), (col, row - 1)):
-            if neighbour not in reached and game_map.is_walkable(*neighbour):
+        tile = queue.popleft()
+        for neighbour in neighbours_of(tile):
+            if (
+                neighbour not in reached
+                and neighbour not in blocked
+                and game_map.can_step(tile, neighbour)
+            ):
                 reached.add(neighbour)
                 queue.append(neighbour)
     return reached
@@ -46,6 +62,7 @@ def test_the_same_seed_gives_the_same_map_biomes_resources_and_creatures() -> No
     first, second = GameMap(rng=random.Random(3)), GameMap(rng=random.Random(3))
 
     assert (first.tiles, first.biomes) == (second.tiles, second.biomes)
+    assert (first.elevation, first.ramps) == (second.elevation, second.ramps)
     assert snapshot(spawn_world(first)) == snapshot(spawn_world(second))
 
 
@@ -85,6 +102,63 @@ def test_a_generated_map_has_every_biome_and_a_dry_meadow_at_home(seed: int) -> 
             if (col - center_col) ** 2 + (row - center_row) ** 2 <= HOME_MEADOW_RADIUS**2:
                 assert game_map.biomes[row][col] == Biome.MEADOW
                 assert game_map.tiles[row][col] != TileType.WATER
+                assert game_map.elevation[row][col] == Elevation.GROUND
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_a_high_plateau_stands_on_a_plateau_all_around(seed: int) -> None:
+    game_map = GameMap(seed=seed)
+
+    for row in range(game_map.rows):
+        for col in range(game_map.cols):
+            if game_map.elevation[row][col] != Elevation.HIGH_PLATEAU:
+                continue
+            neighbours = [
+                game_map.elevation[row + step_row][col + step_col]
+                for step_row in (-1, 0, 1)
+                for step_col in (-1, 0, 1)
+            ]
+            assert min(neighbours) >= Elevation.PLATEAU
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_every_step_that_changes_level_goes_from_a_ramp_top_to_its_platform(seed: int) -> None:
+    game_map = GameMap(seed=seed)
+    ramp_crossings = {frozenset({ramp.top, ramp.platform}) for ramp in game_map.ramps}
+
+    level_changes = set()
+    for col, row in game_map.terrain.all_tiles():
+        for neighbour in ((col + 1, row), (col, row + 1)):
+            if not game_map.contains_tile(*neighbour):
+                continue
+            next_col, next_row = neighbour
+            if game_map.elevation[row][col] == game_map.elevation[next_row][next_col]:
+                continue
+            if game_map.can_step((col, row), neighbour) or game_map.can_step(neighbour, (col, row)):
+                level_changes.add(frozenset({(col, row), neighbour}))
+    assert level_changes == ramp_crossings
+    assert all(game_map.is_walkable(*tile) for ramp in game_map.ramps for tile in ramp.tiles)
+
+
+@pytest.mark.parametrize("seed", MANY_SEEDS)
+def test_every_map_raises_a_plateau_and_a_high_plateau_with_ramps(seed: int) -> None:
+    game_map = GameMap(seed=seed)
+    ramp_levels = {
+        game_map.elevation[ramp.platform[1]][ramp.platform[0]] for ramp in game_map.ramps
+    }
+
+    assert ramp_levels == {Elevation.PLATEAU, Elevation.HIGH_PLATEAU}
+
+
+def test_the_server_seed_raises_both_plateau_levels_with_ramps() -> None:
+    game_map = GameMap(seed=MAP_SEED)
+    levels = {height for row in game_map.elevation for height in row}
+    ramp_levels = {
+        game_map.elevation[ramp.platform[1]][ramp.platform[0]] for ramp in game_map.ramps
+    }
+
+    assert levels == set(Elevation)
+    assert ramp_levels == {Elevation.PLATEAU, Elevation.HIGH_PLATEAU}
 
 
 @pytest.mark.parametrize("seed", SEEDS)

@@ -74,7 +74,9 @@ higher holds that tile's cliff face and is not walkable.
 | `top` | `[col, row]` | upper tile of the ramp, one row north of `bottom`, at the same elevation |
 | `platform` | `[col, row]` | platform tile next to `top`, one level higher: the only tile `top` leads to besides `bottom` |
 
-Units carry no elevation: a unit stands in the cell of its tile whatever its level.
+The client draws cliffs, ramps, elevated ground and shadows from these two fields
+(`static/terrain_tiles.js`, `docs/tileset.md`). Units carry no elevation: a unit
+stands in the cell of its tile whatever its level.
 
 ### Object dimensions
 

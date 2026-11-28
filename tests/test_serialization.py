@@ -15,7 +15,7 @@ from game.resources.entities import Structure
 from game.resources.storage import ResourceStorage
 from game.settings import WILD_ARCHER_GRACE_FRAMES
 from game.world.map import GameMap
-from game.world.terrain import Biome
+from game.world.terrain import Biome, Ramp, RampSide
 from server.model_selection import SelectedModel
 from server.serialization import serialize_state
 from tests.conftest import MapBuilder, clock_at
@@ -188,3 +188,20 @@ def test_the_map_carries_the_biome_of_each_tile(build_map: MapBuilder) -> None:
     state = serialize(game_map, npcs=[], fauna=[])
 
     assert state["map"]["biomes"] == [["meadow", "meadow"], ["meadow", "lake"]]
+
+
+def test_the_map_carries_the_elevation_of_each_tile_and_the_ramps(
+    build_map: MapBuilder,
+) -> None:
+    game_map = build_map(
+        ["...", "...", "..."],
+        elevation=["001", "001", "000"],
+        ramps=[Ramp(bottom=(1, 2), side=RampSide.WEST)],
+    )
+
+    state = serialize(game_map, npcs=[], fauna=[])
+
+    assert state["map"]["elevation"] == [[0, 0, 1], [0, 0, 1], [0, 0, 0]]
+    assert state["map"]["ramps"] == [
+        {"side": "west", "bottom": [1, 2], "top": [1, 1], "platform": [2, 1]}
+    ]

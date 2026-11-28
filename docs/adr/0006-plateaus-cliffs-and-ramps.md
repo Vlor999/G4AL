@@ -62,6 +62,8 @@ platform's bottom corner.
   can walk to. When it can reach none, it says so and spends no wood or stone. A sheep never
   spawns on a cliff face. Fields and houses the player orders later can still close a
   way, as they already can on the ground.
+- **Contract.** The state sends `map.elevation` and `map.ramps` (`docs/api.md`).
+
 ## Considered options
 
 - Hill shapes grown from the highland region: closer to the biome borders, but every

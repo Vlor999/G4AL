@@ -36,3 +36,26 @@ def test_find_shore_spot_returns_the_nearest_reachable_tile_next_to_water(
     expected: ShoreSpot | None,
 ) -> None:
     assert find_shore_spot(build_map(rows), start, blocked=blocked) == expected
+
+
+@pytest.mark.parametrize(
+    ("elevation", "start", "expected"),
+    [
+        (["010~"], (1, 0), None),
+        (
+            ["0111~", "00000", "00000"],
+            (0, 2),
+            ShoreSpot(shore_tile=(4, 1), water_tile=(4, 0)),
+        ),
+    ],
+    ids=["plateau-edge-above-the-water", "walks-around-the-plateau"],
+)
+def test_find_shore_spot_stays_at_the_water_level(
+    build_map: MapBuilder, elevation: list[str], start: Tile, expected: ShoreSpot | None
+) -> None:
+    rows = [row.replace("0", ".").replace("1", ".") for row in elevation]
+    heights = [row.replace("~", "0") for row in elevation]
+
+    game_map = build_map(rows, elevation=heights)
+
+    assert find_shore_spot(game_map, start, blocked=set()) == expected

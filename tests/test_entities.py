@@ -63,7 +63,7 @@ def test_occupied_tiles_of_non_square_castle_are_five_wide_and_three_deep() -> N
 
 def test_spawn_resources_places_only_on_free_walkable_tiles(build_map: MapBuilder) -> None:
     game_map = build_map(["~~~~~~~~"] + ["~......~"] * 6 + ["~~~~~~~~"])
-    game_map.biomes = [[Biome.FOREST] * 8 for _ in range(8)]
+    game_map.terrain.biomes = [[Biome.FOREST] * 8 for _ in range(8)]
     reserved = {(col, row) for col in range(1, 4) for row in range(1, 4)}
 
     resources = spawn_resources(game_map, reserved=reserved)

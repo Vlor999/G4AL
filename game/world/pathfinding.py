@@ -30,7 +30,9 @@ def find_path(
     """A* on the tile grid: the (col, row) tiles from *start* to *goal*, both included, or
     [] when no path exists.
 
-    An unwalkable *goal* is replaced by its first walkable neighbour. *blocked* tiles (the
+    Each step follows ``GameMap.can_step``: onto a walkable tile at the same elevation,
+    or up and down a ramp. An unwalkable *goal* is replaced by its first walkable
+    neighbour. *blocked* tiles (the
     tiles resources and structures cover) are impassable, except the goal itself, so an NPC
     can still walk onto the tree or rock it was sent to.
     """
@@ -74,7 +76,7 @@ def _passable_neighbors(
     return [
         neighbor
         for neighbor in neighbors
-        if game_map.is_walkable(*neighbor) and (neighbor == goal or neighbor not in blocked)
+        if game_map.can_step(tile, neighbor) and (neighbor == goal or neighbor not in blocked)
     ]
 
 

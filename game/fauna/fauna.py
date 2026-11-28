@@ -3,7 +3,6 @@ wander cycle."""
 
 from __future__ import annotations
 
-import heapq
 import math
 from enum import Enum, auto
 from typing import TYPE_CHECKING
@@ -16,6 +15,7 @@ from game.settings import (
     FAUNA_SPEED,
     FAUNA_WANDER_RADIUS,
 )
+from game.world.pathfinding import find_path
 
 if TYPE_CHECKING:
     from game.world.map import GameMap
@@ -125,7 +125,7 @@ class Fauna:
 
     def _walk_to(self, goal: tuple[int, int]) -> None:
         """Path to *goal* in WANDERING, or go idle when no path reaches it."""
-        path = self._simple_path(self.tile_pos, goal)
+        path = find_path(self._map, self.tile_pos, goal=goal)
         if not path:
             self._start_idle()
             return
@@ -164,38 +164,6 @@ class Fauna:
         if not candidates:
             return None
         return self._map.rng.choice(candidates)
-
-    def _simple_path(self, start: tuple[int, int], goal: tuple[int, int]) -> list[tuple[int, int]]:
-        """A* over walkable tiles, ignoring structures and other creatures; [] when unreachable."""
-        if not self._map.is_walkable(goal[0], goal[1]):
-            return []
-
-        open_set: list[tuple[float, tuple[int, int]]] = []
-        heapq.heappush(open_set, (0.0, start))
-        came_from: dict[tuple[int, int], tuple[int, int]] = {}
-        g_score: dict[tuple[int, int], float] = {start: 0.0}
-
-        while open_set:
-            _, current = heapq.heappop(open_set)
-            if current == goal:
-                path = [current]
-                while current in came_from:
-                    current = came_from[current]
-                    path.append(current)
-                path.reverse()
-                return path
-
-            for dc, dr in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-                neighbor = (current[0] + dc, current[1] + dr)
-                if not self._map.is_walkable(neighbor[0], neighbor[1]):
-                    continue
-                tentative = g_score[current] + 1
-                if tentative < g_score.get(neighbor, float("inf")):
-                    came_from[neighbor] = current
-                    g_score[neighbor] = tentative
-                    h = abs(neighbor[0] - goal[0]) + abs(neighbor[1] - goal[1])
-                    heapq.heappush(open_set, (tentative + h, neighbor))
-        return []
 
 
 def remove_dead_fauna(fauna: list[Fauna]) -> None:

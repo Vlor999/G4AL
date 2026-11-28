@@ -15,11 +15,12 @@ exist, and a seed did not replay the map once anything else drew from `random`.
   |---|---|---|---|---|---|---|---|
   | meadow | grass `Tilemap_color2`, dirt patches | 0 | yes | 0.02 / 0.01 | 0 | sheep | bushes, 1 tile in 30 |
   | forest | grass `Tilemap_color3` | 0 | yes | 0.3 / 0.01 | 0 | none | bushes, 1 tile in 8 |
-  | highland | grass `Tilemap_color1`, many dirt patches | 0 to 1 | yes | 0.02 / 0.15 | 0.35 | none | none |
+  | highland | grass `Tilemap_color1`, many dirt patches | 0 to 2 ([ADR 0006](0006-plateaus-cliffs-and-ramps.md)) | yes | 0.02 / 0.15 | 0.35 | none | none |
   | lake | water, sand shore and fords (`Tilemap_color5`) | 0 | water no, sand yes | 0 / 0 | 0 | none | rocks in the water |
 
-  Dirt keeps `Tilemap_color4`. Elevation stays 0 everywhere until the floors ticket
-  adds tile elevation; highland is the only biome allowed to rise, by up to one tile.
+  Dirt keeps `Tilemap_color4`. Highland was the only biome allowed to rise, by up to
+  one tile; [ADR 0006](0006-plateaus-cliffs-and-ramps.md) replaces that line with
+  hills of two levels, raised mostly on highland.
 - **Generation method:** Voronoi regions on the default 30 × 20 map. A meadow seed sits
   at the map centre, and every tile within `HOME_MEADOW_RADIUS` of it is meadow without
   water, so the storage hut, the pawns and the archers spawn as before. Forest,

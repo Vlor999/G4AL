@@ -18,6 +18,17 @@ LAKE_RADIUS_RANGE = (1, 2)  # tiles of water around a lake centre
 LAKE_SHORE_WIDTH = 1  # tiles of sand around the water
 DIRT_PATCH_COUNTS = {Biome.MEADOW: 3, Biome.FOREST: 1, Biome.HIGHLAND: 5}
 DIRT_PATCH_RADIUS_RANGE = (1, 2)
+# Plateaus: docs/adr/0006-plateaus-cliffs-and-ramps.md. Each hill is a plateau with a
+# high plateau on top; sizes in tiles. A plateau leaves room around the high one: one
+# tile west, east and north, two south (the cliff face and a walkable row).
+PLATEAU_COUNT = 2
+PLATEAU_WIDTH_RANGE = (5, 7)
+PLATEAU_HEIGHT_RANGE = (5, 6)
+HIGH_PLATEAU_WIDTH_RANGE = (2, 3)  # cut to the room the plateau leaves
+HIGH_PLATEAU_HEIGHT_RANGE = (2, 3)
+PLATEAU_MIN_HIGHLAND_SHARE = 0.5  # of the plateau's tiles that are highland
+# When no hill fits, one more of the smallest size is tried at these shares, in order.
+FALLBACK_PLATEAU_HIGHLAND_SHARES = (0.5, 0.25, 0.0)
 # Chance that a free walkable tile of the biome gets the resource
 TREE_DENSITY = {Biome.MEADOW: 0.02, Biome.FOREST: 0.3, Biome.HIGHLAND: 0.02, Biome.LAKE: 0.0}
 ROCK_DENSITY = {Biome.MEADOW: 0.01, Biome.FOREST: 0.01, Biome.HIGHLAND: 0.15, Biome.LAKE: 0.0}

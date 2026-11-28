@@ -112,8 +112,10 @@ game/
   spawning.py          initial population: resources, storage hut, NPCs, fauna
   world/
     map.py             tile map and its look-ups
-    terrain.py         tile types and biomes
+    terrain.py         tile types, biomes, elevations and ramps
+    terrain_grid.py    ground grid of a map and its walking rules
     map_generation.py  biome terrain generation
+    plateaus.py        hills: plateaus, cliffs and ramps
     pathfinding.py     A* and nearest free tile on the tile grid
     dimensions.py      footprint, height and sprite box of each object kind
     npc_names.py       name pools of pawns, archers and wild archers

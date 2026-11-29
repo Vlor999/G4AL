@@ -94,6 +94,7 @@ def _raise_hill(
         area
         for area in _areas_of_size(terrain, size)
         if _can_rise(terrain, area, home=home, taken=taken)
+        and _ramp_sides(terrain, area)
         and _highland_share(terrain, area) >= highland_share
     ]
     if not candidates:
@@ -147,6 +148,15 @@ def _raise_area(rng: random.Random, terrain: Terrain, *, area: _Area, level: Ele
     """Lift *area* to *level* and put a ramp beside one of its bottom corners."""
     for col, row in area.tiles():
         terrain.elevation[row][col] = level
-    side = rng.choice(list(RampSide))
-    ramp_col = area.left - 1 if side is RampSide.WEST else area.right + 1
-    terrain.ramps.append(Ramp(bottom=(ramp_col, area.bottom + 1), side=side))
+    side = rng.choice(_ramp_sides(terrain, area))
+    terrain.ramps.append(Ramp(bottom=(_ramp_column(area, side), area.bottom + 1), side=side))
+
+
+def _ramp_sides(terrain: Terrain, area: _Area) -> list[RampSide]:
+    """The sides of *area* whose ramp stays off the map border: no ramp climbs from
+    the map edge."""
+    return [side for side in RampSide if 0 < _ramp_column(area, side) < terrain.cols - 1]
+
+
+def _ramp_column(area: _Area, side: RampSide) -> int:
+    return area.left - 1 if side is RampSide.WEST else area.right + 1

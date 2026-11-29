@@ -41,8 +41,9 @@ and 5, as a top tile over a bottom tile.
 
 The client uses the sheets by terrain, not by elevation (`static/sprites.js`):
 `Tilemap_color2` for meadow and lake grass, `Tilemap_color3` for forest grass,
-`Tilemap_color1` for highland grass, `Tilemap_color4` for dirt and `Tilemap_color5`
-for sand, at every elevation. `static/terrain_tiles.js` picks the piece of each map
+`Tilemap_color1` for highland grass and `Tilemap_color4` for dirt, at every elevation.
+Sand tiles (the lake shore) use the grass sheet of their biome: the shore is drawn as
+grass by user decision. `static/terrain_tiles.js` picks the piece of each map
 tile from its neighbours.
 
 ## Tiles

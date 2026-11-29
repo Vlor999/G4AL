@@ -220,6 +220,7 @@ feature each group is for.
 
 ### No intended feature recorded
 
+- `Terrain/Tileset/Tilemap_color5.png`
 - `Terrain/Tileset/Water Foam.png`
 
 ### Interface icons (order panel, NPC status)

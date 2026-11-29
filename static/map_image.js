@@ -12,7 +12,6 @@
     const TILE_COLORS = {
         [TILE_TYPE.GRASS]: "#7cb342",
         [TILE_TYPE.DIRT]: "#a18864",
-        [TILE_TYPE.SAND]: "#dcc88c",
         [TILE_TYPE.WATER]: "#42a5f5",
     };
 
@@ -41,11 +40,11 @@
         const waterRocks = [];
 
         // The colour sheet of a map tile: its terrain, and its biome for grass.
+        // The sand shore is drawn as the grass of its biome (decision of issue #140).
         const tilesetAt = (col, row) => {
             const tileType = tiles[row][col];
-            if (tileType === TILE_TYPE.GRASS) return sprites[GRASS_TILESET_BY_BIOME[biomes[row][col]]] || sprites.ts_grass;
+            if (tileType === TILE_TYPE.GRASS || tileType === TILE_TYPE.SAND) return sprites[GRASS_TILESET_BY_BIOME[biomes[row][col]]] || sprites.ts_grass;
             if (tileType === TILE_TYPE.DIRT) return sprites.ts_dirt;
-            if (tileType === TILE_TYPE.SAND) return sprites.ts_sand;
             return null;
         };
 

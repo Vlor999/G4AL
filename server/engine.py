@@ -44,7 +44,8 @@ class GameEngine:
     Commands go to the interpreters of the model selected in ``model_selection`` when
     they are sent, and the replies of the NPCs through ``speaker``; the entry point
     builds them and owns their lifecycle. ``run_in_background`` runs each blocking
-    interpreter call off the calling thread.
+    interpreter call off the calling thread. Without ``has_enemies`` the world spawns
+    no wild archer camp (peaceful mode).
     """
 
     def __init__(
@@ -53,9 +54,10 @@ class GameEngine:
         model_selection: ModelSelection,
         speaker: VoiceLineSpeaker,
         run_in_background: Callable[[Callable[[], None]], None] = _run_in_daemon_thread,
+        has_enemies: bool = True,
     ) -> None:
         self.game_map = GameMap(seed=MAP_SEED)
-        world = spawn_world(self.game_map)
+        world = spawn_world(self.game_map, has_enemies=has_enemies)
         self.storage = world.storage
         self.resources = world.resources
         self.storage_hut = world.storage_hut

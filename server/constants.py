@@ -39,6 +39,11 @@ STATE_PUSH_INTERVAL_FRAMES = 3
 LLM_PROVIDER_VARIABLE = "G4AL_LLM_PROVIDER"
 LLM_MODEL_VARIABLE = "G4AL_LLM_MODEL"
 DEFAULT_LLM_PROVIDER = LlmProvider.MISTRAL
+# Peaceful mode: no wild archer camp. On for these values, case-insensitive, off for
+# the off values or when unset; any other value stops the server at startup.
+PEACEFUL_MODE_VARIABLE = "G4AL_PEACEFUL"
+PEACEFUL_MODE_ON_VALUES = frozenset({"1", "true"})
+PEACEFUL_MODE_OFF_VALUES = frozenset({"", "0", "false"})
 # The environment variable that holds each provider's API key.
 API_KEY_VARIABLES: dict[LlmProvider, str] = {LlmProvider.MISTRAL: "MISTRAL_API_KEY"}
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import threading
+from collections.abc import Mapping
 
 import pygame
 from dotenv import load_dotenv
@@ -17,6 +18,9 @@ from server.constants import (
     DEFAULT_SERVED_HOST,
     ENGINE_EXTENSION,
     MAX_REQUEST_BYTES,
+    PEACEFUL_MODE_OFF_VALUES,
+    PEACEFUL_MODE_ON_VALUES,
+    PEACEFUL_MODE_VARIABLE,
     PROJECT_ROOT,
     SERVER_PORT,
 )
@@ -61,6 +65,7 @@ def main() -> None:
     # Likewise an unknown model, or one whose provider key is missing: no order could
     # ever be interpreted.
     startup_models = read_startup_models(os.environ)
+    peaceful = peaceful_mode_from_environment(os.environ)
 
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     pygame.init()
@@ -71,7 +76,9 @@ def main() -> None:
     pipeline_logger = PipelineLogger()
     pipeline_logger.start_session()
     speaker = TTSEngine(pipeline_logger=pipeline_logger)
-    engine = build_engine(startup_models, speaker=speaker, pipeline_logger=pipeline_logger)
+    engine = build_engine(
+        startup_models, speaker=speaker, pipeline_logger=pipeline_logger, has_enemies=not peaceful
+    )
     app, socketio = create_app(engine, served_host=host)
 
     game_thread = threading.Thread(target=engine.run_loop, args=(socketio,), daemon=True)
@@ -96,10 +103,15 @@ def main() -> None:
 
 
 def build_engine(
-    startup_models: StartupModels, *, speaker: VoiceLineSpeaker, pipeline_logger: PipelineLogger
+    startup_models: StartupModels,
+    *,
+    speaker: VoiceLineSpeaker,
+    pipeline_logger: PipelineLogger,
+    has_enemies: bool = True,
 ) -> GameEngine:
     """A game engine on the start model, with the interpreters of every provider whose
-    key is set, each one knowing the NPCs of the new world."""
+    key is set, each one knowing the NPCs of the new world; without ``has_enemies`` the
+    world has no wild archer camp."""
     interpreters = {
         provider: build_order_interpreters(
             provider, api_key=api_key, pipeline_logger=pipeline_logger
@@ -111,7 +123,7 @@ def build_engine(
         selected=startup_models.selected,
         interpreters=interpreters,
     )
-    engine = GameEngine(model_selection=model_selection, speaker=speaker)
+    engine = GameEngine(model_selection=model_selection, speaker=speaker, has_enemies=has_enemies)
     for provider_interpreters in interpreters.values():
         provider_interpreters.register_roster(engine.npcs)
     return engine
@@ -123,3 +135,20 @@ def served_host_from_environment() -> str:
         return normalise_served_host(os.environ.get("G4AL_HOST", ""))
     except UnsupportedServedHostError as error:
         raise SystemExit(str(error)) from error
+
+
+def peaceful_mode_from_environment(environment: Mapping[str, str]) -> bool:
+    """Whether `G4AL_PEACEFUL` turns the peaceful mode on (`1` or `true`, any case).
+
+    Unset, empty, `0` or `false` leave it off; any other value exits with the reason.
+    """
+    value = environment.get(PEACEFUL_MODE_VARIABLE, "").strip()
+    if value.lower() in PEACEFUL_MODE_ON_VALUES:
+        return True
+    if value.lower() in PEACEFUL_MODE_OFF_VALUES:
+        return False
+    accepted = ", ".join(
+        repr(accepted_value)
+        for accepted_value in sorted(PEACEFUL_MODE_ON_VALUES | PEACEFUL_MODE_OFF_VALUES)
+    )
+    raise SystemExit(f"{PEACEFUL_MODE_VARIABLE}={value!r} is not one of: {accepted}")

@@ -11,9 +11,13 @@ install:
 # Run
 ########################################################################################################################
 
-.PHONY: run
+.PHONY: run run-peaceful
 run:
 	uv run python main.py
+
+# Peaceful mode: no wild archer camp.
+run-peaceful:
+	G4AL_PEACEFUL=1 uv run python main.py
 
 ########################################################################################################################
 # Quality checks

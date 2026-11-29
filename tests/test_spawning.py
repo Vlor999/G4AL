@@ -104,3 +104,18 @@ def test_spawn_world_shares_the_combat_lists_between_archers_and_wild_archers(
             assert creature._all_npcs is world.npcs
             assert creature._arrows is world.arrows
             assert creature._clock is world.clock
+
+
+def test_spawn_world_without_enemies_has_no_wild_archer_and_keeps_the_rest(
+    build_map: MapBuilder,
+) -> None:
+    world = spawn_world(build_meadow(build_map), has_enemies=False)
+
+    assert not any(isinstance(creature, WildArcher) for creature in world.fauna)
+    assert sum(isinstance(creature, Sheep) for creature in world.fauna) == INITIAL_SHEEP_COUNT
+    assert sum(type(npc) is NPC for npc in world.npcs) == INITIAL_PAWN_COUNT
+    archers = [npc for npc in world.npcs if isinstance(npc, Archer)]
+    assert len(archers) == INITIAL_ARCHER_COUNT
+    for archer in archers:
+        assert archer._all_fauna is world.fauna
+        assert archer._arrows is world.arrows

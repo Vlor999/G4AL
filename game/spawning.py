@@ -49,10 +49,11 @@ class SpawnedWorld:
     clock: WorldClock = field(default_factory=WorldClock)
 
 
-def spawn_world(game_map: GameMap) -> SpawnedWorld:
+def spawn_world(game_map: GameMap, *, has_enemies: bool = True) -> SpawnedWorld:
     """Populate ``game_map``, drawing from ``game_map.rng``: the built storage hut,
     resources by biome around it, pawns around the map centre, archers around the hut,
-    sheep, a cat and a wild archer camp in the bottom-right corner."""
+    sheep, a cat and, unless ``has_enemies`` is false, a wild archer camp in the
+    bottom-right corner."""
     hut_col, hut_row = _storage_hut_origin(game_map)
     storage_hut = Structure(
         hut_col, hut_row, build_progress=BUILD_PROGRESS_COMPLETE, building_type="storage_hut"
@@ -67,7 +68,8 @@ def spawn_world(game_map: GameMap) -> SpawnedWorld:
     _spawn_pawns_near_center(world, game_map, entity_tiles=entity_tiles)
     _spawn_archers_near_hut(world, game_map, entity_tiles=entity_tiles)
     world.fauna = spawn_fauna(game_map, resources, sheep_count=INITIAL_SHEEP_COUNT)
-    _spawn_wild_archers_in_corner(world, game_map)
+    if has_enemies:
+        _spawn_wild_archers_in_corner(world, game_map)
     _link_combatants(world)
     return world
 

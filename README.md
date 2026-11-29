@@ -52,6 +52,7 @@ MISTRAL_API_KEY="your-mistral-api-key"         # required
 ELEVENLABS_API_KEY="your-elevenlabs-api-key"   # optional
 G4AL_LLM_PROVIDER="mistral"                    # optional, default mistral
 G4AL_LLM_MODEL="voxtral-small-latest"          # optional, default: the provider's default model
+G4AL_PEACEFUL=0                                # optional, 1 for the peaceful mode (no enemies)
 ```
 
 `G4AL_LLM_PROVIDER` picks the LLM provider that interprets the orders. `mistral` is the only one today; it needs `MISTRAL_API_KEY`. `G4AL_LLM_MODEL` sets the model the game starts on, by its id in `api/model_catalog.py`; without it the game starts on the provider's default model (`voxtral-small-latest` for Mistral). An unknown id stops the server at startup. The player can then switch models from the picker in the client. A model that does not hear audio hides push-to-talk and leaves the chat as the only input. Adding a provider is described in [docs/architecture.md](docs/architecture.md#adding-an-llm-provider).
@@ -63,6 +64,14 @@ make run            # same as: uv run python main.py
 ```
 
 Open http://127.0.0.1:8000 in your browser. The server listens on port 8000 on `127.0.0.1`; to play from another machine, set `G4AL_HOST` to this machine's network address (`G4AL_HOST=192.168.1.20`) and open that address. The server answers only requests addressed to the host it serves (`localhost` and `127.0.0.1` on loopback, the `G4AL_HOST` address otherwise) and coming from the pages it serves itself (`docs/api.md` § Origins).
+
+### Peaceful mode
+
+```bash
+make run-peaceful   # same as: G4AL_PEACEFUL=1 uv run python main.py
+```
+
+The peaceful mode spawns no wild archer camp, so nobody attacks the settlement: you watch the pawns and archers and give them orders by voice. Everything else is the same: pawns, archers, sheep, the cat, resources and voice orders. Set `G4AL_PEACEFUL=1` (or `true`, any case) in `.env` or on the command line to turn it on; unset, `0` or `false` leave it off, and any other value stops the server at startup. Voice control still needs `MISTRAL_API_KEY` in `.env`: the server does not start without it.
 
 ## Controls
 

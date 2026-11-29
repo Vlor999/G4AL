@@ -116,6 +116,13 @@ learn the voice commands. The grace period follows the world clock, not each arc
 age, so a wild archer spawned later gets none of its own. `GameEngine._frame_count`
 only paces the state push and plays no part in this rule.
 
+Peaceful mode skips the wild archer camp: `spawn_world(game_map, has_enemies=False)`
+spawns everything else as usual. `server/app.py` reads `G4AL_PEACEFUL` once at
+startup (`1` or `true`, any case, turns it on; unset, empty, `0` or `false` leave it
+off; any other value stops the server) and passes `has_enemies` to `GameEngine`. With
+no wild archer the archers find no target: a shoot order ends with "No enemies!" and
+defend mode keeps watching.
+
 A pawn that reaches a full storage keeps the part of its load that does not fit and
 waits, queued orders included, until space frees or `/api/dismiss_storage` is called.
 
@@ -139,7 +146,7 @@ The entry point is the `server/` package:
 
 | Module | Role |
 |---|---|
-| `server/app.py` | `create_app(engine, served_host=...)` builds the Flask and Socket.IO apps around an engine; `main()` loads `.env`, starts the pygame mixer, installs the log sinks (`api.logger.use_pipeline_sinks`), builds the `PipelineLogger` the adapters log their calls through, builds the adapters, injects them into `GameEngine` through the ports of `game/ports.py`, starts the game loop thread and serves on port 8000 of `G4AL_HOST` (default `127.0.0.1`). |
+| `server/app.py` | `create_app(engine, served_host=...)` builds the Flask and Socket.IO apps around an engine; `main()` loads `.env`, starts the pygame mixer, installs the log sinks (`api.logger.use_pipeline_sinks`), builds the `PipelineLogger` the adapters log their calls through, builds the adapters, injects them into `GameEngine` through the ports of `game/ports.py`, starts the game loop thread and serves on port 8000 of `G4AL_HOST` (default `127.0.0.1`). It reads `G4AL_PEACEFUL` for the peaceful mode. |
 | `server/host_allowlist.py` | The WSGI middleware that answers 403 to a request whose `Host` is not an address the server is served at (DNS rebinding), around the Flask and Socket.IO apps. |
 | `server/engine.py` | `GameEngine`: the game state behind one lock, the 60 FPS loop and the state push. |
 | `server/providers.py` | Reads the start model (`G4AL_LLM_PROVIDER`, `G4AL_LLM_MODEL`) and the API keys, and builds each provider's order interpreters. |

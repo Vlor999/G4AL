@@ -176,6 +176,20 @@ def test_resources_leave_a_way_up_to_every_ramp_and_raised_resource(seed: int) -
     assert unreachable == []
 
 
+@pytest.mark.parametrize("seed", MANY_SEEDS)
+def test_no_ramp_climbs_from_the_map_border(seed: int) -> None:
+    game_map = GameMap(seed=seed)
+    border_cols, border_rows = {0, game_map.cols - 1}, {0, game_map.rows - 1}
+
+    on_border = [
+        tile
+        for ramp in game_map.ramps
+        for tile in ramp.tiles
+        if tile[0] in border_cols or tile[1] in border_rows
+    ]
+    assert on_border == []
+
+
 def test_the_server_seed_raises_both_plateau_levels_with_ramps() -> None:
     game_map = GameMap(seed=MAP_SEED)
     levels = {height for row in game_map.elevation for height in row}

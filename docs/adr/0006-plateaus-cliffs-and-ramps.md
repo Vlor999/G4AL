@@ -40,7 +40,9 @@ platform's bottom corner.
 - **Ramps.** Each raised area gets one ramp, on the west or east side of its bottom
   row, drawn from the shared rng. `Ramp` holds the bottom tile and the side. Its top
   tile is one row up, both at the lower level, and the platform tile is the area's
-  corner next to the top. A step between equal elevations is allowed, except that a
+  corner next to the top. No ramp tile lies on the map border: only a side whose ramp
+  column stays inside the map is drawn, and an area with no such side is not a
+  candidate. A step between equal elevations is allowed, except that a
   ramp top only leads to its bottom and to its platform, one level up
   (`Terrain.can_step`). The tile north of a ramp top is never at the platform level,
   so the tileset's optional backdrop behind a ramp is never needed.

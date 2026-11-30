@@ -29,9 +29,10 @@ exist, and a seed did not replay the map once anything else drew from `random`.
   highland and meadow seeds are drawn inside a margin; each tile takes the biome of its
   nearest seed, with a random jitter on the distances for ragged borders. Lakes are
   stamped afterwards (water disc, sand ring) away from home, then dirt patches inside
-  each land biome. Last, any walkable tile that water cuts off from the centre gets a
-  sand ford along its shortest way back, so every walkable tile is reachable from the
-  storage hut.
+  each land biome. A hill raised later takes one biome and no dirt
+  ([ADR 0006](0006-plateaus-cliffs-and-ramps.md)), so patches stay on the ground.
+  Last, any walkable tile that water cuts off from the centre gets a sand ford along
+  its shortest way back, so every walkable tile is reachable from the storage hut.
 - All randomness comes from one injected `random.Random`: `GameMap(rng=...)`, or
   `GameMap(seed=...)` which builds it. Spawning, the NPC name pools
   (`game_map.name_pools`, one set per game) and the fauna behaviour draw from the same

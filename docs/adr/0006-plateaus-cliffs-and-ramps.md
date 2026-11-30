@@ -25,6 +25,10 @@ platform's bottom corner.
   lakes and the home meadow keep their rules, so a map whose lakes and meadow leave no
   room stays flat. Among seeds 0 to 999 of the default 30 × 20 map, only 318 and 381
   stay flat; every map the tests generate, seeds 0 to 99, gets a hill with both levels.
+- **Surface.** A raised area has one surface: when it rises, all its tiles take the
+  biome most of them had (highland when it is among the tied ones, otherwise the tied
+  biome met first row by row) and its dirt turns to grass. No biome
+  border or dirt patch crosses a plateau edge; the ground keeps its own.
 - **Margins.** Every raised area keeps ground of the level below around it: one tile
   west, east and north, two tiles south. The first southern row holds the cliff face,
   the second is where the ramp lands. The margin of a plateau keeps out the lakes, the
@@ -90,7 +94,12 @@ platform's bottom corner.
 Seed 42 shows two hills on the western highland, each with a level-1 and a level-2
 ramp (`tests/test_map_generation.py`). Hills draw from the rng after the fords, so
 spawning and fauna draw different numbers than before: the seeded wander legs in
-`tests/test_fauna.py` were updated. The flat ground is now autotiled too, with
-rounded borders at the water, and the light checkerboard over the grass is gone. Water
-foam, shown in the tileset guide, is not drawn yet. Line of sight (ADR 0002) still
-ignores elevation: archers keep their targeting.
+`tests/test_fauna.py` were updated. Since issue #146 both hills are highland all
+over: their 18 meadow and 8 forest tiles turned highland, and the resources rolled on
+them went from 4 rocks and 2 trees to 3 rocks and 1 tree, with the gold rock on top
+kept. Elevation and ramps stay the same for a seed, but a hill that rolls fewer rocks
+also rolls fewer gold draws, which moves the later draws: ground resources and spawn
+positions shift too. The flat ground is now autotiled too, with rounded borders at
+the water, and the light checkerboard over the grass is gone. Water foam, shown in
+the tileset guide, is not drawn yet. Line of sight (ADR 0002) still ignores
+elevation: archers keep their targeting.

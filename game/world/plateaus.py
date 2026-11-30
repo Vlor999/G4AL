@@ -9,6 +9,7 @@ its bottom corner (``docs/tileset.md``).
 from __future__ import annotations
 
 import random
+from collections import Counter
 from dataclasses import dataclass
 
 from game.settings import (
@@ -21,7 +22,7 @@ from game.settings import (
     PLATEAU_MIN_HIGHLAND_SHARE,
     PLATEAU_WIDTH_RANGE,
 )
-from game.world.terrain import Biome, Elevation, Ramp, RampSide, Tile
+from game.world.terrain import Biome, Elevation, Ramp, RampSide, Tile, TileType
 from game.world.terrain_grid import Terrain
 
 # Ground left around a raised area, at the level below it: one tile west, east and
@@ -145,11 +146,24 @@ def _choose_high_area(rng: random.Random, plateau: _Area) -> _Area:
 
 
 def _raise_area(rng: random.Random, terrain: Terrain, *, area: _Area, level: Elevation) -> None:
-    """Lift *area* to *level* and put a ramp beside one of its bottom corners."""
+    """Lift *area* to *level*, give it one surface and put a ramp beside one of its
+    bottom corners."""
+    surface = _surface_biome(terrain, area)
     for col, row in area.tiles():
         terrain.elevation[row][col] = level
+        terrain.biomes[row][col] = surface
+        if terrain.tiles[row][col] is TileType.DIRT:
+            terrain.tiles[row][col] = TileType.GRASS
     side = rng.choice(_ramp_sides(terrain, area))
     terrain.ramps.append(Ramp(bottom=(_ramp_column(area, side), area.bottom + 1), side=side))
+
+
+def _surface_biome(terrain: Terrain, area: _Area) -> Biome:
+    """The biome most of *area*'s tiles have: highland when it is among the tied ones,
+    otherwise the tied biome met first row by row. A raised area has one surface, so no
+    biome border or dirt patch crosses its edge."""
+    counts = Counter(terrain.biomes[row][col] for col, row in area.tiles())
+    return max(counts, key=lambda biome: (counts[biome], biome is Biome.HIGHLAND))
 
 
 def _ramp_sides(terrain: Terrain, area: _Area) -> list[RampSide]:
